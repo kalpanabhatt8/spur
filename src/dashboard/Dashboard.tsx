@@ -29,7 +29,7 @@ type Channel = {
 const channels: Channel[] = [
   { name: "Instagram", logo: instagramLogo, connected: true },
   { name: "WhatsApp", logo: whatsappLogo },
-  { name: "Messenger", logo: messengerLogo },
+  { name: "Facebook", logo: messengerLogo },
   { name: "Website chat", icon: "message-circle", connected: true },
 ];
 
@@ -44,6 +44,10 @@ function accountInitials(name: string) {
   const parts = name.trim().split(/\s+/);
   const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2);
   return letters.toUpperCase();
+}
+
+function settingsFromLocation() {
+  return new URLSearchParams(window.location.search).get("settings");
 }
 
 function useMatchMedia(query: string) {
@@ -62,7 +66,7 @@ function useMatchMedia(query: string) {
 
 export function Dashboard() {
   const [activeId, setActiveId] = useState("home");
-  const [settingsId, setSettingsId] = useState<string | null>(null);
+  const [settingsId, setSettingsId] = useState<string | null>(settingsFromLocation);
   const [searchOpen, setSearchOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
@@ -71,12 +75,17 @@ export function Dashboard() {
   const [channel, setChannel] = useState<string | null>(null);
   const [completedStep, setCompletedStep] = useState(0);
   const [celebrate, setCelebrate] = useState(false);
-  const celebrated = useRef(false);
+  const celebratedHome = useRef(false);
+  const testVisit = useRef(false);
   const [trialBanner, setTrialBanner] = useState(true);
   const [agentReady, setAgentReady] = useState(false);
-  const [agentView, setAgentView] = useState<"empty" | "create" | "board">("empty");
+  const [agentView, setAgentView] = useState<"empty" | "create" | "board" | "detail">("empty");
+  const [notice, setNotice] = useState<string | null>(null);
   const [storeLinked, setStoreLinked] = useState(false);
   const [instagramLinked, setInstagramLinked] = useState(false);
+  const [guideChannel, setGuideChannel] = useState<string | null>(null);
+  const [messagingConnected, setMessagingConnected] = useState({ WhatsApp: false, Facebook: false });
+  const [messagingLinked, setMessagingLinked] = useState({ WhatsApp: false, Facebook: false });
   const [accountOpen, setAccountOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [workspaceId, setWorkspaceId] = useState(workspaces[0].id);
@@ -90,7 +99,28 @@ export function Dashboard() {
   const helpTimer = useRef<number | null>(null);
   const page = findNavItem(activeId);
 
+  function openSettings(id: string) {
+    setAccountOpen(false);
+    setChannelOpen(false);
+    setNavOpen(false);
+    const url = new URL(window.location.href);
+    const open = url.searchParams.has("settings");
+    url.searchParams.set("settings", id);
+    if (open) window.history.replaceState({ spurSettings: id }, "", url);
+    else window.history.pushState({ spurSettings: id }, "", url);
+    setSettingsId(id);
+  }
+
+  function openBilling() {
+    openSettings("billing");
+  }
+
   function selectNav(id: string) {
+    if (id === "home") {
+      returnHome();
+      return;
+    }
+    clearSettingsHistory();
     setSettingsId(null);
     setActiveId(id);
     setChannelOpen(false);
@@ -104,10 +134,65 @@ export function Dashboard() {
     setChannelOpen(false);
   }
 
-  function openReplies() {
+  function connectMessaging(name: "WhatsApp" | "Facebook") {
+    setMessagingConnected((current) => ({ ...current, [name]: true }));
+    setChannel(name);
+    clearSettingsHistory();
+    setSettingsId(null);
+    const linked = messagingLinked[name];
+    if (linked) {
+      setGuideChannel(null);
+      setCompletedStep((done) => Math.max(done, 2));
+      setActiveId("home");
+      setNotice(`Your agent is live on ${name}.`);
+      return;
+    }
     setActiveId("agents");
-    setAgentView(agentReady ? "board" : "create");
+    setAgentView("board");
+    setGuideChannel(name);
+  }
+
+  function openAgent() {
+    setActiveId("agents");
+    clearSettingsHistory();
+    setSettingsId(null);
+    setAgentView(agentReady ? "detail" : "create");
     setChannelOpen(false);
+  }
+
+  function openTest() {
+    testVisit.current = true;
+    openAgent();
+  }
+
+  function finishTest() {
+    setCompletedStep((done) => Math.max(done, 3));
+  }
+
+  function clearSettingsHistory() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("settings")) return;
+    url.searchParams.delete("settings");
+    window.history.replaceState({}, "", url);
+  }
+
+  function returnHome() {
+    if (testVisit.current) finishTest();
+    clearSettingsHistory();
+    setSettingsId(null);
+    setActiveId("home");
+    setChannelOpen(false);
+    setNavOpen(false);
+    setAgentView(agentReady ? "board" : "empty");
+  }
+
+  function leaveSettings() {
+    const state = window.history.state;
+    if (state && typeof state === "object" && "spurSettings" in state) {
+      window.history.back();
+      return;
+    }
+    returnHome();
   }
 
   useEffect(() => {
@@ -126,10 +211,40 @@ export function Dashboard() {
   }, [navOpen]);
 
   useEffect(() => {
-    if (completedStep !== 3 || activeId !== "home" || celebrated.current) return;
-    celebrated.current = true;
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    if (completedStep !== 2 || activeId !== "home" || celebratedHome.current) return;
+    celebratedHome.current = true;
     setCelebrate(true);
   }, [completedStep, activeId]);
+
+  useEffect(() => {
+    const ready = { current: agentReady };
+    ready.current = agentReady;
+
+    function onPop() {
+      if (new URLSearchParams(window.location.search).get("view") === "foundations") return;
+      const id = settingsFromLocation();
+      if (id) {
+        setSettingsId(id);
+        setNavOpen(false);
+        return;
+      }
+      if (testVisit.current) finishTest();
+      setSettingsId(null);
+      setActiveId("home");
+      setChannelOpen(false);
+      setNavOpen(false);
+      setAgentView(ready.current ? "board" : "empty");
+    }
+
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [agentReady]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -232,7 +347,9 @@ export function Dashboard() {
 
   return (
     <div className="app">
-      {trialBanner ? <TrialBanner onDismiss={() => setTrialBanner(false)} /> : null}
+      {trialBanner ? (
+        <TrialBanner onDismiss={() => setTrialBanner(false)} onOpenBilling={openBilling} />
+      ) : null}
 
       <div className="shell">
         {settingsId ? (
@@ -240,12 +357,9 @@ export function Dashboard() {
             overlay={mobile}
             open={navOpen}
             activeId={settingsId}
-            onBack={() => setSettingsId(null)}
+            onBack={leaveSettings}
             onClose={() => setNavOpen(false)}
-            onSelect={(id) => {
-              setSettingsId(id);
-              setNavOpen(false);
-            }}
+            onSelect={(id) => openSettings(id)}
           />
         ) : (
           <Sidebar
@@ -301,12 +415,33 @@ export function Dashboard() {
             </div>
           </header>
 
+          {notice ? (
+            <div className="notice" role="status">
+              <span className="notice__mark" aria-hidden="true">
+                <Icon name="check" size={14} />
+              </span>
+              <span className="notice__text">{notice}</span>
+              <button className="notice__dismiss" type="button" aria-label="Dismiss" onClick={() => setNotice(null)}>
+                <Icon name="close" size={12} />
+              </button>
+            </div>
+          ) : null}
+
           <main className="shell__content">
             {settingsId === "whatsapp" || settingsId === "facebook" ? (
-              <ChannelSetup id={settingsId} />
+              <ChannelSetup
+                id={settingsId}
+                connected={settingsId === "whatsapp" ? messagingConnected.WhatsApp : messagingConnected.Facebook}
+                onConnect={() => connectMessaging(settingsId === "whatsapp" ? "WhatsApp" : "Facebook")}
+              />
             ) : settingsId ? (
               <section className="page">
-                <h1>{findSettingsItem(settingsId)?.label ?? "Settings"}</h1>
+                <h1>
+                  <button className="page__back" type="button" onClick={leaveSettings}>
+                    <Icon name="chevron-down" size={16} />
+                    {findSettingsItem(settingsId)?.label ?? "Settings"}
+                  </button>
+                </h1>
               </section>
             ) : activeId === "home" ? (
               <>
@@ -322,35 +457,86 @@ export function Dashboard() {
                     setChannelOpen(false);
                     if (next === "Instagram" || next === "Website chat") {
                       setChannel(next);
-                      setCompletedStep((done) => Math.max(done, 2));
                       setSettingsId(null);
+                      const alreadyLive = next === "Website chat" || instagramLinked;
+                      if (alreadyLive) {
+                        setGuideChannel(null);
+                        setCompletedStep((done) => Math.max(done, 2));
+                        setNotice(`Your agent is live on ${next}.`);
+                        return;
+                      }
                       setActiveId("agents");
                       setAgentView("board");
+                      setGuideChannel("Instagram");
                       return;
                     }
-                    setSettingsId(next === "WhatsApp" ? "whatsapp" : "facebook");
+                    setChannel(next);
+                    openSettings(next === "WhatsApp" ? "whatsapp" : "facebook");
                   }}
-                  onEnableReplies={openReplies}
+                  connectedNames={[
+                    ...(messagingConnected.WhatsApp ? ["WhatsApp"] : []),
+                    ...(messagingConnected.Facebook ? ["Facebook"] : []),
+                  ]}
+                  onEnableReplies={openTest}
+                  onSkipTest={() => setCompletedStep((done) => Math.max(done, 3))}
                 />
-                <HomeOverview onNavigate={selectNav} />
+                <HomeOverview
+                  onNavigate={selectNav}
+                  connected={{ whatsapp: messagingConnected.WhatsApp, facebook: messagingConnected.Facebook }}
+                  onConnectChannel={(id) => connectMessaging(id === "whatsapp" ? "WhatsApp" : "Facebook")}
+                />
               </>
             ) : activeId === "agents" ? (
               <Agents
                 view={agentView}
                 storeLinked={storeLinked}
                 instagramLinked={instagramLinked}
+                channel={channel}
+                highlightTest={completedStep === 2}
+                guideChannel={guideChannel}
+                messagingAccounts={[
+                  ...(messagingConnected.WhatsApp
+                    ? [{ id: "WhatsApp" as const, name: "WhatsApp", meta: "Unfold", logo: whatsappLogo, linked: messagingLinked.WhatsApp }]
+                    : []),
+                  ...(messagingConnected.Facebook
+                    ? [{ id: "Facebook" as const, name: "Facebook", meta: "Unfold", logo: messengerLogo, linked: messagingLinked.Facebook }]
+                    : []),
+                ]}
                 onCreate={() => setAgentView("create")}
-                onBack={() => setAgentView(agentReady ? "board" : "empty")}
+                onBack={() => {
+                  if (agentView === "detail" && testVisit.current) {
+                    returnHome();
+                    return;
+                  }
+                  setAgentView(agentReady ? "board" : "empty");
+                }}
                 onConnectStore={() => setStoreLinked(true)}
                 onContinue={() => {
                   setAgentReady(true);
                   setCompletedStep((done) => Math.max(done, 1));
                   setAgentView("board");
+                  setActiveId("home");
+                  setNotice("Agent created. Next: connect a channel.");
                 }}
-                onConnectInstagram={() => {
-                  setInstagramLinked(true);
-                  setCompletedStep((done) => (done >= 2 ? 3 : done));
+                onConnectAgent={(id) => {
+                  if (id === "Instagram") setInstagramLinked(true);
+                  else setMessagingLinked((current) => ({ ...current, [id]: true }));
+                  if (guideChannel === id) {
+                    setGuideChannel(null);
+                    setChannel(id);
+                    setCompletedStep((done) => Math.max(done, 2));
+                    setActiveId("home");
+                    setNotice(`Your agent is live on ${id}.`);
+                  }
                 }}
+                onOpenAgent={openAgent}
+                onTestDone={
+                  completedStep === 2 || testVisit.current
+                    ? () => {
+                        finishTest();
+                      }
+                    : undefined
+                }
               />
             ) : (
               <section className="page">
@@ -537,11 +723,15 @@ type HomeProps = {
   onStart: () => void;
   onToggleChannel: () => void;
   onSelectChannel: (channel: string) => void;
+  connectedNames: string[];
   onEnableReplies: () => void;
+  onSkipTest: () => void;
 };
 
-function cardState(step: number, completedStep: number): "current" | "upcoming" {
-  return completedStep + 1 === step ? "current" : "upcoming";
+function cardState(step: number, completedStep: number): "current" | "upcoming" | "done" {
+  if (step <= completedStep) return "done";
+  if (completedStep + 1 === step) return "current";
+  return "upcoming";
 }
 
 function Home({
@@ -553,7 +743,9 @@ function Home({
   onStart,
   onToggleChannel,
   onSelectChannel,
+  connectedNames,
   onEnableReplies,
+  onSkipTest,
 }: HomeProps) {
   const connectReady = completedStep === 1;
 
@@ -567,7 +759,7 @@ function Home({
           title="Create your agent"
           description="Train your agent on your business."
           action={
-            <Button disabled={completedStep >= 1} onClick={onStart}>
+            <Button variant={completedStep >= 1 ? "secondary" : "primary"} onClick={completedStep >= 1 ? undefined : onStart}>
               Start
             </Button>
           }
@@ -583,10 +775,10 @@ function Home({
                 variant={connectReady ? "primary" : "secondary"}
                 icon="chevron-down"
                 iconPosition="end"
-                disabled={!connectReady}
+                disabled={completedStep < 1}
                 aria-expanded={connectReady && channelOpen}
                 aria-haspopup="menu"
-                onClick={onToggleChannel}
+                onClick={connectReady ? onToggleChannel : undefined}
               >
                 {channel ?? "Connect channel"}
               </Button>
@@ -601,7 +793,9 @@ function Home({
                           ) : item.icon ? (
                             <Icon name={item.icon} size={16} />
                           ) : null}
-                          {item.connected ? <span className="channel-menu__dot" title="Connected" /> : null}
+                          {item.connected || connectedNames.includes(item.name) ? (
+                            <span className="channel-menu__dot" title="Connected" />
+                          ) : null}
                         </span>
                         {item.name}
                       </button>
@@ -615,12 +809,23 @@ function Home({
         <SetupCard
           step={3}
           state={cardState(3, completedStep)}
-          title="Turn on AI replies"
-          description="Needs an agent and a channel first."
+          title="Test your agent"
+          description="Send a message and watch it reply."
           action={
-            <Button disabled={completedStep !== 2} onClick={onEnableReplies}>
-              Enable AI replies
-            </Button>
+            <div className="setup-card__row">
+              <Button
+                variant={completedStep === 2 ? "primary" : "secondary"}
+                disabled={completedStep < 2}
+                onClick={completedStep === 2 ? onEnableReplies : undefined}
+              >
+                Send a test
+              </Button>
+              {completedStep === 2 ? (
+                <button className="setup-card__skip" type="button" onClick={onSkipTest}>
+                  Skip
+                </button>
+              ) : null}
+            </div>
           }
         />
       </div>

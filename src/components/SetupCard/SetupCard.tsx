@@ -6,7 +6,7 @@ type SetupCardProps = {
   step: number;
   title: string;
   description: string;
-  state?: "current" | "upcoming";
+  state?: "current" | "upcoming" | "done";
   action: ReactNode;
 };
 

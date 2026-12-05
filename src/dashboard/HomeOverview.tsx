@@ -9,6 +9,8 @@ import "./HomeOverview.css";
 
 type HomeOverviewProps = {
   onNavigate: (id: string) => void;
+  connected: { whatsapp: boolean; facebook: boolean };
+  onConnectChannel: (id: "whatsapp" | "facebook") => void;
 };
 
 const ranges = [
@@ -19,7 +21,7 @@ const ranges = [
 
 type RangeId = (typeof ranges)[number]["id"];
 
-const planChannels: { id: string; name: string; logo: string; detail: string }[] = [
+const planChannels: { id: "whatsapp" | "facebook"; name: string; logo: string; detail: string }[] = [
   {
     id: "whatsapp",
     name: "WhatsApp",
@@ -27,17 +29,16 @@ const planChannels: { id: string; name: string; logo: string; detail: string }[]
     detail: "Broadcasts, order updates and the AI agent on one number.",
   },
   {
-    id: "messenger",
-    name: "Messenger",
+    id: "facebook",
+    name: "Facebook",
     logo: messengerLogo,
     detail: "Page messages land in the same inbox.",
   },
 ];
 
-export function HomeOverview({ onNavigate }: HomeOverviewProps) {
+export function HomeOverview({ onNavigate, connected, onConnectChannel }: HomeOverviewProps) {
   const [rangeId, setRangeId] = useState<RangeId>("30");
   const [rangeOpen, setRangeOpen] = useState(false);
-  const [connected, setConnected] = useState<Record<string, boolean>>({});
   const rangeRef = useRef<HTMLDivElement>(null);
   const range = ranges.find((item) => item.id === rangeId) ?? ranges[1];
 
@@ -176,11 +177,28 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
                 </span>
                 <span className="sidebar__badge sidebar__badge--green">Connected</span>
               </li>
+              {planChannels
+                .filter((item) => connected[item.id])
+                .map((item) => (
+                  <li className="channel" key={item.id}>
+                    <span className="channel__mark">
+                      <img src={item.logo} alt="" />
+                    </span>
+                    <span className="channel__copy">
+                      <span className="channel__name">{item.name}</span>
+                      <span className="channel__meta">Unfold · Receiving messages</span>
+                    </span>
+                    <span className="sidebar__badge sidebar__badge--green">Connected</span>
+                  </li>
+                ))}
             </ul>
+            {planChannels.some((item) => !connected[item.id]) ? (
             <div className="channels__plan">
               <p>Included in your plan</p>
               <ul className="channels__list">
-                {planChannels.map((item) => (
+                {planChannels
+                  .filter((item) => !connected[item.id])
+                  .map((item) => (
                   <li className="channel" key={item.id}>
                     <span className="channel__mark">
                       <img src={item.logo} alt="" />
@@ -189,24 +207,18 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
                       <span className="channel__name">{item.name}</span>
                       <span className="channel__meta">{item.detail}</span>
                     </span>
-                    {connected[item.id] ? (
-                      <span className="channel__aside channel__done">
-                        <Icon name="check" size={12} />
-                        Connected
-                      </span>
-                    ) : (
-                      <button
-                        className="channel__connect"
-                        type="button"
-                        onClick={() => setConnected((current) => ({ ...current, [item.id]: true }))}
-                      >
-                        Connect
-                      </button>
-                    )}
+                    <button
+                      className="channel__connect"
+                      type="button"
+                      onClick={() => onConnectChannel(item.id)}
+                    >
+                      Connect
+                    </button>
                   </li>
                 ))}
               </ul>
             </div>
+            ) : null}
           </article>
 
           <div className="look__side">

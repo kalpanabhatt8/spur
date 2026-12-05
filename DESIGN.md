@@ -66,9 +66,10 @@ State lives on the dashboard, not in the URL.
 1. Sidebar **AI agents** with no agent: empty state. **New AI agent** opens the create flow.
 2. Home **Start** on “Create your agent” opens the create flow directly.
 3. Create flow is a full-screen **Connect your Shopify store** page. Back returns to the empty state or the board. **Connect Shopify** links the store on this page. **Set up manually** is visible and disabled. **Continue** closes the screen and opens the agents board. Home step 1 completes here.
-4. The board is the “turn on AI replies” screen. Website is answered by My AI Agent. Instagram starts as **Connect agent**. Connecting it assigns My AI Agent and completes home step 3.
-5. Home **Connect a channel** is a later page. Do not invent that flow here.
-6. The plan includes one agent. **New agent** on the board stays disabled while that agent exists. **Buy an agent** is present and does not open billing yet.
+4. The board lists channels and My AI Agent. Website is answered by My AI Agent. Instagram starts as **Connect agent**. Connecting it assigns My AI Agent. Clicking **My AI Agent** opens the agent page.
+5. Home step 3 is **Test your agent**. **Send a test** opens that same page. **Test with a contact** is the highlighted action while this step is current. The page is static: tabs, disconnect, and the sandbox do not change data.
+6. Home **Connect a channel** for WhatsApp and Messenger is a later page. Do not invent that flow here.
+7. The plan includes one agent. **New agent** on the board stays disabled while that agent exists. **Buy an agent** is present and does not open billing yet.
 
 ## Do not
 

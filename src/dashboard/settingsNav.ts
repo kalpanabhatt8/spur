@@ -5,7 +5,6 @@ export type SettingsItem = {
   label: string;
   icon?: IconName;
   logo?: string;
-  connected?: boolean;
 };
 
 export type SettingsSection = {
@@ -27,7 +26,7 @@ export const settingsSections: SettingsSection[] = [
     id: "billing",
     label: "Billing",
     items: [
-      { id: "overview", label: "Overview", icon: "analytics" },
+      { id: "billing", label: "Billing", icon: "payments" },
       { id: "subscription", label: "Subscription", icon: "card" },
       { id: "wallet", label: "WhatsApp wallet", icon: "wallet" },
       { id: "credits", label: "AI credits", icon: "sidekick" },
@@ -39,9 +38,9 @@ export const settingsSections: SettingsSection[] = [
     label: "Channels",
     items: [
       { id: "whatsapp", label: "WhatsApp", logo: "whatsapp" },
-      { id: "instagram", label: "Instagram", logo: "instagram", connected: true },
+      { id: "instagram", label: "Instagram", logo: "instagram" },
       { id: "facebook", label: "Facebook", logo: "messenger" },
-      { id: "live-chat", label: "Live chat", icon: "message-circle", connected: true },
+      { id: "live-chat", label: "Live chat", icon: "message-circle" },
       { id: "email", label: "Email", icon: "mail" },
     ],
   },

@@ -1,31 +1,51 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import stage from "../../icons/whatsapp-phone.png";
 import instagramLogo from "../assets/channels/instagram.svg";
 import { Button } from "../components/Button/Button";
-import { Icon } from "../components/Icon/Icon";
+import { Icon, type IconName } from "../components/Icon/Icon";
 import "./Agents.css";
 
+type MessagingAccount = {
+  id: "WhatsApp" | "Facebook";
+  name: string;
+  meta: string;
+  logo: string;
+  linked: boolean;
+};
+
 type AgentsProps = {
-  view: "empty" | "create" | "board";
+  view: "empty" | "create" | "board" | "detail";
   storeLinked: boolean;
   instagramLinked: boolean;
+  channel: string | null;
+  highlightTest: boolean;
+  guideChannel: string | null;
+  messagingAccounts: MessagingAccount[];
   onCreate: () => void;
   onBack: () => void;
   onConnectStore: () => void;
   onContinue: () => void;
-  onConnectInstagram: () => void;
+  onConnectAgent: (id: "Instagram" | "WhatsApp" | "Facebook") => void;
+  onOpenAgent: () => void;
+  onTestDone?: () => void;
 };
 
 export function Agents({
   view,
   storeLinked,
   instagramLinked,
+  channel,
+  highlightTest,
+  guideChannel,
+  messagingAccounts,
   onCreate,
   onBack,
   onConnectStore,
   onContinue,
-  onConnectInstagram,
+  onConnectAgent,
+  onOpenAgent,
+  onTestDone,
 }: AgentsProps) {
   if (view === "create") {
     return (
@@ -38,8 +58,30 @@ export function Agents({
     );
   }
 
+  if (view === "detail") {
+    return (
+      <AgentDetail
+        storeLinked={storeLinked}
+        instagramLinked={instagramLinked}
+        channel={channel}
+        highlightTest={highlightTest}
+        messagingAccounts={messagingAccounts}
+        onTestDone={onTestDone}
+        onBack={onBack}
+      />
+    );
+  }
+
   if (view === "board") {
-    return <AgentBoard instagramLinked={instagramLinked} onConnectInstagram={onConnectInstagram} />;
+    return (
+      <AgentBoard
+        instagramLinked={instagramLinked}
+        guideChannel={guideChannel}
+        messagingAccounts={messagingAccounts}
+        onConnectAgent={onConnectAgent}
+        onOpenAgent={onOpenAgent}
+      />
+    );
   }
 
   return (
@@ -138,11 +180,24 @@ function CreateAgent({
 
 function AgentBoard({
   instagramLinked,
-  onConnectInstagram,
+  guideChannel,
+  messagingAccounts,
+  onConnectAgent,
+  onOpenAgent,
 }: {
   instagramLinked: boolean;
-  onConnectInstagram: () => void;
+  guideChannel: string | null;
+  messagingAccounts: MessagingAccount[];
+  onConnectAgent: (id: "Instagram" | "WhatsApp" | "Facebook") => void;
+  onOpenAgent: () => void;
 }) {
+  const connectRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!guideChannel) return;
+    connectRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [guideChannel]);
+
   return (
     <section className="agents" aria-labelledby="agents-title">
       <header className="agents__head">
@@ -182,17 +237,34 @@ function AgentBoard({
                 <span className="agent-channel__meta">@unfoldpattern</span>
               </span>
             </div>
-            {instagramLinked ? <AssignedAgent /> : <UnassignedAgent />}
-            {instagramLinked ? (
-              <button className="text-link" type="button">
-                Change
-              </button>
-            ) : (
-              <Button variant="secondary" onClick={onConnectInstagram}>
-                Connect agent
-              </Button>
-            )}
+            {instagramLinked || guideChannel === "Instagram" ? <AssignedAgent /> : <UnassignedAgent />}
+            <ChannelAction
+              linked={instagramLinked}
+              guide={guideChannel === "Instagram"}
+              connectRef={guideChannel === "Instagram" ? connectRef : undefined}
+              onConnect={() => onConnectAgent("Instagram")}
+            />
           </div>
+          {messagingAccounts.map((account) => (
+            <div className="agent-table__row" key={account.id}>
+              <div className="agent-channel">
+                <span className="agent-channel__mark">
+                  <img src={account.logo} alt="" />
+                </span>
+                <span>
+                  <span className="agent-channel__name">{account.name}</span>
+                  <span className="agent-channel__meta">{account.meta}</span>
+                </span>
+              </div>
+              {account.linked || guideChannel === account.id ? <AssignedAgent /> : <UnassignedAgent />}
+              <ChannelAction
+                linked={account.linked}
+                guide={guideChannel === account.id}
+                connectRef={guideChannel === account.id ? connectRef : undefined}
+                onConnect={() => onConnectAgent(account.id)}
+              />
+            </div>
+          ))}
           <div className="agent-table__row">
             <div className="agent-channel">
               <span className="agent-channel__mark">
@@ -214,7 +286,7 @@ function AgentBoard({
       <section className="agents__section" aria-labelledby="all-agents-title">
         <h2 id="all-agents-title">All agents</h2>
         <div className="agent-cards">
-          <article className="panel agent-card">
+          <button className="panel agent-card" type="button" onClick={onOpenAgent}>
             <div className="agent-card__top">
               <span className="agent-channel__mark agent-channel__mark--brand">
                 <Icon name="ai-agents" size={18} />
@@ -235,12 +307,19 @@ function AgentBoard({
                     <img src={instagramLogo} alt="" />
                   </span>
                 ) : null}
+                {messagingAccounts
+                  .filter((account) => account.linked)
+                  .map((account) => (
+                    <span className="agent-card__channel" title={account.name} key={account.id}>
+                      <img src={account.logo} alt="" />
+                    </span>
+                  ))}
                 <span className="agent-card__channel" title="Website">
                   <Icon name="message-circle" size={14} />
                 </span>
               </span>
             </div>
-          </article>
+          </button>
           <div className="agent-card agent-card--new">
             <span className="agent-card__plus" aria-hidden="true">
               +
@@ -250,6 +329,271 @@ function AgentBoard({
         </div>
       </section>
     </section>
+  );
+}
+
+const agentTabs: { id: string; label: string; icon: IconName }[] = [
+  { id: "behavior", label: "Behavior", icon: "sliders" },
+  { id: "capabilities", label: "Capabilities", icon: "sidekick" },
+  { id: "knowledge", label: "Knowledge", icon: "file" },
+  { id: "channels", label: "Channels", icon: "broadcasts" },
+  { id: "settings", label: "Settings", icon: "settings" },
+];
+
+const testPrompts = [
+  "Do you have any sofas under ₹30,000 for a small living room?",
+  "What is your return policy if the furniture doesn't fit my space?",
+  "Do you offer home delivery and how long does it usually take?",
+  "Can I pay for my furniture in installments or with EMI?",
+];
+
+function AgentDetail({
+  storeLinked,
+  instagramLinked,
+  channel,
+  highlightTest,
+  messagingAccounts,
+  onTestDone,
+  onBack,
+}: {
+  storeLinked: boolean;
+  instagramLinked: boolean;
+  channel: string | null;
+  highlightTest: boolean;
+  messagingAccounts: MessagingAccount[];
+  onTestDone?: () => void;
+  onBack: () => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const guided = Boolean(onTestDone);
+
+  function send(text: string) {
+    if (!guided || !text.trim()) return;
+    setDraft("");
+    onTestDone?.();
+  }
+  const website = storeLinked || channel === "Website chat";
+  const instagram = instagramLinked || channel === "Instagram";
+  const messagingRows = [
+    ...(instagram ? [{ name: "unfold", meta: "@unfoldpattern", logo: instagramLogo }] : []),
+    ...messagingAccounts
+      .filter((account) => account.linked)
+      .map((account) => ({ name: account.name, meta: account.meta, logo: account.logo })),
+  ];
+  const liveCount = (website ? 1 : 0) + messagingRows.length;
+  const liveLabel =
+    liveCount === 0 ? "Not live yet" : liveCount === 1 ? "Live on 1 channel" : `Live on ${liveCount} channels`;
+
+  return (
+    <section className="agent-detail" aria-labelledby="agent-detail-title">
+      <div className="agent-detail__main">
+      <header className="agent-detail__bar">
+        <button className="agents__back" type="button" onClick={onBack}>
+          <Icon name="chevron-down" size={16} />
+          <h1 id="agent-detail-title">My AI Agent</h1>
+        </button>
+        <span className={liveCount > 0 ? "chip chip--green" : "chip"}>{liveLabel}</span>
+        <span className="agent-card__channels">
+          {website ? (
+            <span className="agent-card__channel" title="Website">
+              <Globe />
+            </span>
+          ) : null}
+          {messagingRows.map((item) => (
+            <span className="agent-card__channel" title={item.name} key={item.name}>
+              <img src={item.logo} alt="" />
+            </span>
+          ))}
+        </span>
+        <span className="agent-detail__save">
+          <Icon name="check" size={14} />
+          Changes save automatically
+        </span>
+      </header>
+
+      <div className="agent-tabs" role="tablist" aria-label="Agent">
+        {agentTabs.map((tab) => {
+          const current = tab.id === "channels";
+          return (
+            <button
+              key={tab.id}
+              className="agent-tabs__tab"
+              type="button"
+              role="tab"
+              aria-selected={current}
+              tabIndex={current ? 0 : -1}
+            >
+              <Icon name={tab.icon} size={14} />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+          <header className="agent-detail__intro">
+            <h2>Channels</h2>
+            <p>Where this agent replies to customers. Each channel has one AI agent at a time.</p>
+          </header>
+
+          {website ? (
+            <section className="agent-block" aria-labelledby="website-channel-title">
+              <div className="agent-block__copy">
+                <h3 id="website-channel-title">
+                  <Globe />
+                  Website
+                </h3>
+                <p>Connect My AI Agent to your Shopify store so it answers shoppers on your storefront.</p>
+              </div>
+              <div className="panel agent-row">
+                <span className="agent-channel__mark">
+                  <Globe />
+                </span>
+                <span className="agent-row__copy">
+                  <span className="agent-channel__name">unfoldpattern.com</span>
+                  <span className="agent-channel__meta">Connected via script</span>
+                </span>
+                <span className="agent-row__actions">
+                  <button className="agent-icon-button" type="button" aria-label="Website settings">
+                    <Icon name="settings" size={16} />
+                  </button>
+                  <span className="chip chip--green">Connected</span>
+                  <Button variant="secondary">Disconnect</Button>
+                </span>
+              </div>
+            </section>
+          ) : null}
+
+          <section className="agent-block" aria-labelledby="messaging-channel-title">
+            <div className="agent-block__head">
+              <div className="agent-block__copy">
+                <h3 id="messaging-channel-title">
+                  <Icon name="message-circle" size={16} />
+                  Messaging
+                </h3>
+              </div>
+              <div className="agent-block__actions">
+                <Button
+                  className={highlightTest ? "guide-target" : undefined}
+                  variant="secondary"
+                  aria-current={highlightTest ? "step" : undefined}
+                  onClick={guided ? () => send("Test with a contact") : undefined}
+                >
+                  Test with a contact
+                </Button>
+                <Button variant="secondary">Connect channel</Button>
+              </div>
+            </div>
+            {messagingRows.map((item) => (
+              <div className="panel agent-row" key={item.name}>
+                <span className="agent-channel__mark">
+                  <img src={item.logo} alt="" />
+                </span>
+                <span className="agent-row__copy">
+                  <span className="agent-channel__name">{item.name}</span>
+                  <span className="agent-channel__meta">{item.meta}</span>
+                </span>
+                <span className="agent-row__actions">
+                  <Button variant="secondary">Disconnect</Button>
+                  <button className="agent-icon-button agent-icon-button--more" type="button" aria-label="More">
+                    ···
+                  </button>
+                </span>
+              </div>
+            ))}
+          </section>
+      </div>
+
+      <aside className="agent-sandbox" aria-label="Test your agent">
+          <header className="agent-sandbox__bar">
+            <span className="agent-channel__mark agent-channel__mark--brand">
+              <Icon name="spur" size={16} />
+            </span>
+            <span className="agent-sandbox__name">My AI Agent</span>
+            <span className="chip">Sandbox</span>
+          </header>
+          <div className="agent-sandbox__empty">
+            <span className="agents-empty__mark">
+              <Icon name="sidekick" size={22} />
+            </span>
+            <h2>Test your agent</h2>
+            <p>Send a message to preview how your agent responds. This is a free test — no credits used.</p>
+          </div>
+          <div className="agent-sandbox__prompts">
+            {testPrompts.map((prompt) =>
+              guided ? (
+                <button key={prompt} className="agent-sandbox__prompt" type="button" onClick={() => send(prompt)}>
+                  {prompt}
+                </button>
+              ) : (
+                <p key={prompt} className="agent-sandbox__prompt">
+                  {prompt}
+                </p>
+              ),
+            )}
+          </div>
+          <form
+            className="agent-sandbox__composer"
+            onSubmit={(event) => {
+              event.preventDefault();
+              send(draft);
+            }}
+          >
+            <input
+              aria-label="Message"
+              placeholder="Type a message..."
+              readOnly={!guided}
+              value={guided ? draft : ""}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <button className="agent-sandbox__send" type="submit" aria-label="Send" disabled={!guided || !draft.trim()}>
+              <Icon name="sidekick" size={16} />
+            </button>
+          </form>
+      </aside>
+    </section>
+  );
+}
+
+function ChannelAction({
+  linked,
+  guide,
+  connectRef,
+  onConnect,
+}: {
+  linked: boolean;
+  guide: boolean;
+  connectRef?: RefObject<HTMLSpanElement | null>;
+  onConnect: () => void;
+}) {
+  if (linked) {
+    return (
+      <button className="text-link" type="button">
+        Change
+      </button>
+    );
+  }
+
+  return (
+    <span ref={connectRef}>
+      <Button
+        variant="secondary"
+        className={guide ? "guide-target" : undefined}
+        aria-current={guide ? "step" : undefined}
+        onClick={onConnect}
+      >
+        Connect agent
+      </Button>
+    </span>
+  );
+}
+
+function Globe() {
+  return (
+    <svg className="agent-globe" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M8 1.75c1.7 1.85 2.6 4 2.6 6.25S9.7 12.4 8 14.25C6.3 12.4 5.4 10.25 5.4 8S6.3 3.6 8 1.75Z" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M2.1 8h11.8M3 5h10M3 11h10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
   );
 }
 

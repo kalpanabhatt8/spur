@@ -36,3 +36,25 @@
   max-width: 100%;
   margin-top: var(--space-4);
 }
+
+.setup-card__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.setup-card__skip {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.setup-card__skip:hover {
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+}

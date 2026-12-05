@@ -1,6 +1,8 @@
 .step {
   display: grid;
   place-items: center;
+  flex: none;
+  box-sizing: border-box;
   width: 1.875rem;
   height: 1.875rem;
   border: 0.0625rem solid transparent;
@@ -8,6 +10,12 @@
   font-size: var(--font-size-sm);
   line-height: 1;
   font-weight: var(--font-weight-semibold);
+}
+
+.step__mark {
+  display: block;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 .step--current {
@@ -20,4 +28,10 @@
   background: var(--neutral-200);
   border-color: color-mix(in srgb, var(--neutral-400) 6%, transparent);
   color: var(--neutral-500);
+}
+
+.step--done {
+  background: var(--green-100);
+  border-color: color-mix(in srgb, var(--green-600) 18%, transparent);
+  color: var(--green-600);
 }

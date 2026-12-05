@@ -34,9 +34,11 @@ const pages = {
 
 type ChannelSetupProps = {
   id: keyof typeof pages;
+  connected: boolean;
+  onConnect: () => void;
 };
 
-export function ChannelSetup({ id }: ChannelSetupProps) {
+export function ChannelSetup({ id, connected, onConnect }: ChannelSetupProps) {
   const page = pages[id];
 
   return (
@@ -49,7 +51,11 @@ export function ChannelSetup({ id }: ChannelSetupProps) {
           <h1 id="channel-setup-title">{page.name}</h1>
           <p>{page.summary}</p>
         </div>
-        <Button>{page.action}</Button>
+        {connected ? (
+          <span className="channel-setup__connected">Connected</span>
+        ) : (
+          <Button onClick={onConnect}>{page.action}</Button>
+        )}
       </header>
       <p className="channel-setup__lede">{page.lede}</p>
       <h2>What you can do</h2>

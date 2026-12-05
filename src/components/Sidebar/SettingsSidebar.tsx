@@ -80,7 +80,6 @@ export function SettingsSidebar({ overlay, open, activeId, onBack, onClose, onSe
                           <Icon name={item.icon ?? "settings"} size={16} />
                         )}
                         <span>{item.label}</span>
-                        {item.connected ? <span className="nav-item__dot" title="Connected" /> : null}
                       </button>
                     </li>
                   );

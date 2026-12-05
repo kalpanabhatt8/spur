@@ -1,5 +1,5 @@
 .channel-setup {
-  width: min(40rem, 100%);
+  width: 100%;
 }
 
 .channel-setup__head {
@@ -27,7 +27,22 @@
 }
 
 .channel-setup__copy {
+  flex: 1;
   min-width: 0;
+  max-width: 28rem;
+}
+
+.channel-setup__connected {
+  display: inline-flex;
+  align-items: center;
+  height: 2.375rem;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-xl);
+  background: var(--green-100);
+  color: var(--green-600);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 .channel-setup__copy h1 {
