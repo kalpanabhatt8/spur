@@ -236,7 +236,7 @@ function AgentBoard({
                   </span>
                 ) : null}
                 <span className="agent-card__channel" title="Website">
-                  <Icon name="message-circle" size={12} />
+                  <Icon name="message-circle" size={14} />
                 </span>
               </span>
             </div>
