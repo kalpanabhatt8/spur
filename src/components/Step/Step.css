@@ -1,0 +1,23 @@
+.step {
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border: 0.0625rem solid transparent;
+  border-radius: 0.625rem;
+  font-size: var(--font-size-sm);
+  line-height: 1;
+  font-weight: var(--font-weight-semibold);
+}
+
+.step--current {
+  background: color-mix(in srgb, var(--blue-600) 25%, transparent);
+  border-color: color-mix(in srgb, var(--blue-600) 6%, transparent);
+  color: var(--blue-700);
+}
+
+.step--upcoming {
+  background: var(--neutral-200);
+  border-color: color-mix(in srgb, var(--neutral-400) 6%, transparent);
+  color: var(--neutral-500);
+}

@@ -1,0 +1,36 @@
+.setup-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 11rem;
+  padding: 1.125rem 1.125rem 1rem;
+  border: 0.0625rem solid var(--color-border);
+  /* 1px solid rgb(22 25 34 / 6%); */
+  border-radius: 2rem;
+  background: var(--color-bg);
+}
+
+.setup-card .step {
+  margin-bottom: var(--space-4);
+}
+
+.setup-card__title {
+  margin: 0;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0;
+  color: var(--color-text);
+}
+
+.setup-card__copy {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+.setup-card__action {
+  position: relative;
+  margin-top: var(--space-4);
+}

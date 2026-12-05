@@ -1,0 +1,71 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border: 0.0625rem solid transparent;
+  border-radius: var(--radius-xl);
+  height: 2.375rem;
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.button:focus-visible {
+  outline: 0.125rem solid var(--color-focus);
+  outline-offset: 0.125rem;
+}
+
+.button:disabled {
+  background:
+    linear-gradient(var(--color-bg-muted), var(--color-bg-muted)) padding-box,
+    var(--gradient-border-secondary) border-box;
+  color: var(--color-text-disabled);
+  border-color: transparent;
+  cursor: not-allowed;
+}
+
+.button--primary {
+  background:
+    linear-gradient(var(--color-bg-brand), var(--color-bg-brand)) padding-box,
+    var(--gradient-border-brand) border-box;
+  color: var(--color-text-on-brand);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.02em;
+}
+
+.button--primary:hover:not(:disabled) {
+  background:
+    linear-gradient(var(--color-bg-brand-hover), var(--color-bg-brand-hover)) padding-box,
+    var(--gradient-border-brand) border-box;
+}
+
+.button--secondary {
+  background:
+    linear-gradient(var(--color-bg), var(--color-bg)) padding-box,
+    var(--gradient-border-secondary) border-box;
+  color: var(--color-text-secondary);
+}
+
+.button--secondary:hover:not(:disabled) {
+  background:
+    linear-gradient(var(--color-bg-subtle), var(--color-bg-subtle)) padding-box,
+    var(--gradient-border-secondary) border-box;
+}
+
+.button--ghost {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.button--ghost:hover:not(:disabled) {
+  background: var(--color-bg-muted);
+}
