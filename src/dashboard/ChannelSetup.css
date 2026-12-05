@@ -1,0 +1,104 @@
+.channel-setup {
+  width: min(40rem, 100%);
+}
+
+.channel-setup__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.channel-setup__logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0.0625rem solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+}
+
+.channel-setup__logo img {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+  object-fit: contain;
+}
+
+.channel-setup__copy {
+  min-width: 0;
+}
+
+.channel-setup__copy h1 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-lg);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.015em;
+}
+
+.channel-setup__copy p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+.channel-setup__head .button {
+  margin-left: auto;
+  flex: none;
+}
+
+.channel-setup__lede {
+  max-width: 36rem;
+  margin: var(--space-8) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-md);
+}
+
+.channel-setup h2 {
+  margin: var(--space-8) 0 0;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.channel-setup ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.channel-setup li {
+  position: relative;
+  padding-left: var(--space-4);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+.channel-setup li::before {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  left: 0.25rem;
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: var(--radius-full);
+  background: var(--neutral-400);
+}
+
+@media (max-width: 40rem) {
+  .channel-setup__head {
+    flex-wrap: wrap;
+  }
+
+  .channel-setup__head .button {
+    margin-left: 0;
+  }
+}

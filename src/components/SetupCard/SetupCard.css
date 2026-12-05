@@ -1,7 +1,8 @@
 .setup-card {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: justify;
+  justify-content: space-between;
   min-height: 11rem;
   padding: 1.125rem 1.125rem 1rem;
   border: 0.0625rem solid var(--color-border);
@@ -32,5 +33,6 @@
 
 .setup-card__action {
   position: relative;
+  max-width: 100%;
   margin-top: var(--space-4);
 }

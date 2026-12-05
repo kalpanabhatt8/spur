@@ -8,25 +8,29 @@ import { Icon, type IconName } from "../components/Icon/Icon";
 import { SearchDialog } from "../components/SearchDialog/SearchDialog";
 import { SearchField } from "../components/SearchField/SearchField";
 import { SetupCard } from "../components/SetupCard/SetupCard";
+import { SettingsSidebar } from "../components/Sidebar/SettingsSidebar";
 import { Sidebar } from "../components/Sidebar/Sidebar";
 import { TrialBanner } from "../components/TrialBanner/TrialBanner";
 import { Confetti } from "../components/Confetti/Confetti";
 import { Agents } from "./Agents";
+import { ChannelSetup } from "./ChannelSetup";
 import { HomeOverview } from "./HomeOverview";
 import { findNavItem } from "./nav";
+import { findSettingsItem } from "./settingsNav";
 import "./Dashboard.css";
 
 type Channel = {
   name: string;
   logo?: string;
   icon?: IconName;
+  connected?: boolean;
 };
 
 const channels: Channel[] = [
-  { name: "Instagram", logo: instagramLogo },
+  { name: "Instagram", logo: instagramLogo, connected: true },
   { name: "WhatsApp", logo: whatsappLogo },
   { name: "Messenger", logo: messengerLogo },
-  { name: "Website chat", icon: "message-circle" },
+  { name: "Website chat", icon: "message-circle", connected: true },
 ];
 
 const accountName = "Kalpana Bhatt";
@@ -42,14 +46,32 @@ function accountInitials(name: string) {
   return letters.toUpperCase();
 }
 
+function useMatchMedia(query: string) {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const onChange = () => setMatches(media.matches);
+    onChange();
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, [query]);
+
+  return matches;
+}
+
 export function Dashboard() {
   const [activeId, setActiveId] = useState("home");
+  const [settingsId, setSettingsId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  const mobile = useMatchMedia("(max-width: 48rem)");
   const [channelOpen, setChannelOpen] = useState(false);
   const [channel, setChannel] = useState<string | null>(null);
   const [completedStep, setCompletedStep] = useState(0);
   const [celebrate, setCelebrate] = useState(false);
+  const celebrated = useRef(false);
   const [trialBanner, setTrialBanner] = useState(true);
   const [agentReady, setAgentReady] = useState(false);
   const [agentView, setAgentView] = useState<"empty" | "create" | "board">("empty");
@@ -69,8 +91,10 @@ export function Dashboard() {
   const page = findNavItem(activeId);
 
   function selectNav(id: string) {
+    setSettingsId(null);
     setActiveId(id);
     setChannelOpen(false);
+    setNavOpen(false);
     if (id === "agents") setAgentView(agentReady ? "board" : "empty");
   }
 
@@ -87,8 +111,25 @@ export function Dashboard() {
   }
 
   useEffect(() => {
-    if (completedStep === 3) setCelebrate(true);
-  }, [completedStep]);
+    if (!mobile) setNavOpen(false);
+  }, [mobile]);
+
+  useEffect(() => {
+    if (!navOpen) return;
+
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setNavOpen(false);
+    }
+
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [navOpen]);
+
+  useEffect(() => {
+    if (completedStep !== 3 || activeId !== "home" || celebrated.current) return;
+    celebrated.current = true;
+    setCelebrate(true);
+  }, [completedStep, activeId]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -192,18 +233,52 @@ export function Dashboard() {
   return (
     <div className="app">
       {trialBanner ? <TrialBanner onDismiss={() => setTrialBanner(false)} /> : null}
-      {celebrate ? <Confetti onDone={() => setCelebrate(false)} /> : null}
 
       <div className="shell">
-        <Sidebar
-          collapsed={collapsed}
-          activeId={activeId}
-          onToggle={() => setCollapsed((value) => !value)}
-          onSelect={selectNav}
-        />
+        {settingsId ? (
+          <SettingsSidebar
+            overlay={mobile}
+            open={navOpen}
+            activeId={settingsId}
+            onBack={() => setSettingsId(null)}
+            onClose={() => setNavOpen(false)}
+            onSelect={(id) => {
+              setSettingsId(id);
+              setNavOpen(false);
+            }}
+          />
+        ) : (
+          <Sidebar
+            collapsed={collapsed}
+            overlay={mobile}
+            open={navOpen}
+            activeId={activeId}
+            onToggle={() => setCollapsed((value) => !value)}
+            onClose={() => setNavOpen(false)}
+            onSelect={selectNav}
+          />
+        )}
+        {mobile && navOpen ? (
+          <button
+            className="sidebar-backdrop"
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setNavOpen(false)}
+          />
+        ) : null}
 
         <div className="shell__main">
           <header className="topbar">
+            <button
+              className="topbar__icon topbar__menu"
+              type="button"
+              aria-label={navOpen ? "Close menu" : "Open menu"}
+              aria-expanded={navOpen}
+              aria-controls="app-sidebar"
+              onClick={() => setNavOpen((open) => !open)}
+            >
+              <Icon name={navOpen ? "close" : "sidebar"} size={16} />
+            </button>
             <SearchField onOpen={() => setSearchOpen(true)} />
             <div className="topbar__actions" ref={accountRef}>
               <button className="topbar__icon topbar__sidekick" type="button" aria-label="Open sidekick">
@@ -227,18 +302,33 @@ export function Dashboard() {
           </header>
 
           <main className="shell__content">
-            {activeId === "home" ? (
+            {settingsId === "whatsapp" || settingsId === "facebook" ? (
+              <ChannelSetup id={settingsId} />
+            ) : settingsId ? (
+              <section className="page">
+                <h1>{findSettingsItem(settingsId)?.label ?? "Settings"}</h1>
+              </section>
+            ) : activeId === "home" ? (
               <>
                 <Home
                   channel={channel}
                   channelOpen={channelOpen}
                   completedStep={completedStep}
+                  celebrate={celebrate}
+                  onCelebrateDone={() => setCelebrate(false)}
                   onStart={openCreate}
                   onToggleChannel={() => setChannelOpen((open) => !open)}
                   onSelectChannel={(next) => {
-                    setChannel(next);
                     setChannelOpen(false);
-                    setCompletedStep((done) => Math.max(done, 2));
+                    if (next === "Instagram" || next === "Website chat") {
+                      setChannel(next);
+                      setCompletedStep((done) => Math.max(done, 2));
+                      setSettingsId(null);
+                      setActiveId("agents");
+                      setAgentView("board");
+                      return;
+                    }
+                    setSettingsId(next === "WhatsApp" ? "whatsapp" : "facebook");
                   }}
                   onEnableReplies={openReplies}
                 />
@@ -442,6 +532,8 @@ type HomeProps = {
   channel: string | null;
   channelOpen: boolean;
   completedStep: number;
+  celebrate: boolean;
+  onCelebrateDone: () => void;
   onStart: () => void;
   onToggleChannel: () => void;
   onSelectChannel: (channel: string) => void;
@@ -456,6 +548,8 @@ function Home({
   channel,
   channelOpen,
   completedStep,
+  celebrate,
+  onCelebrateDone,
   onStart,
   onToggleChannel,
   onSelectChannel,
@@ -481,8 +575,8 @@ function Home({
         <SetupCard
           step={2}
           state={cardState(2, completedStep)}
-          title="Connect a channel"
-          description="Start with one. Add more later."
+          title="Connect your agent to a channel"
+          description="Choose a channel. We'll help you connect it."
           action={
             <>
               <Button
@@ -507,6 +601,7 @@ function Home({
                           ) : item.icon ? (
                             <Icon name={item.icon} size={16} />
                           ) : null}
+                          {item.connected ? <span className="channel-menu__dot" title="Connected" /> : null}
                         </span>
                         {item.name}
                       </button>
@@ -529,6 +624,7 @@ function Home({
           }
         />
       </div>
+      {celebrate ? <Confetti onDone={onCelebrateDone} /> : null}
     </section>
   );
 }

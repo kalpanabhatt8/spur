@@ -634,3 +634,55 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 48rem) {
+  .overview {
+    gap: var(--space-5);
+    margin-top: var(--space-5);
+  }
+
+  .overview__lead,
+  .look,
+  .look__side {
+    gap: var(--space-3);
+  }
+
+  .results {
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .metric,
+  .quiet,
+  .unread,
+  .channels,
+  .news,
+  .resource {
+    padding: var(--space-4);
+  }
+}
+
+@media (max-width: 28.125rem) {
+  .overview {
+    gap: var(--space-4);
+  }
+
+  .results,
+  .metric,
+  .quiet,
+  .unread,
+  .channels,
+  .news,
+  .resource {
+    padding: var(--space-3);
+  }
+
+  .resource {
+    min-height: 0;
+  }
+
+  .resource__foot {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

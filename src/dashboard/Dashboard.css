@@ -52,6 +52,10 @@
   cursor: pointer;
 }
 
+.topbar__icon.topbar__menu {
+  display: none;
+}
+
 .topbar__icon:hover,
 .topbar__avatar:hover {
   background: var(--color-bg-active);
@@ -122,13 +126,15 @@
 }
 
 .home__cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-8);
   margin-top: 1.75rem;
 }
 
 .home .setup-card {
+  flex: 1 1 18rem;
+  min-width: min(100%, 18rem);
   /* box-shadow: 0 1px 2px rgb(6 8 15 / 4%), 0 2px 6px rgb(6 8 15 / 4%); */
 }
 
@@ -171,12 +177,17 @@
   background: var(--color-bg-muted);
 }
 
+.channel-menu button:hover .channel-menu__dot {
+  box-shadow: 0 0 0 0.125rem var(--color-bg-muted);
+}
+
 .channel-menu button:focus-visible {
   outline: 0.125rem solid var(--color-focus);
   outline-offset: -0.125rem;
 }
 
 .channel-menu__mark {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -192,13 +203,86 @@
   object-fit: contain;
 }
 
+.channel-menu__dot {
+  position: absolute;
+  right: -0.1875rem;
+  bottom: -0.1875rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--green-600);
+  box-shadow: 0 0 0 0.125rem var(--color-bg);
+}
+
 .page {
   width: min(45rem, 100%);
   margin: var(--space-2) 0 0 calc(var(--space-4) - var(--space-8));
 }
 
-@media (max-width: 60rem) {
+.sidebar-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgb(6 8 15 / 40%);
+  cursor: pointer;
+}
+
+@media (max-width: 48rem) {
+  .topbar__icon.topbar__menu {
+    display: inline-grid;
+  }
+
+  .topbar .search-field {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .search-field__key {
+    display: none;
+  }
+
+  .shell__content {
+    padding: var(--space-8);
+  }
+
+  .home {
+    padding: var(--space-8) var(--space-4) var(--space-4);
+  }
+
   .home__cards {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-10);
+  }
+
+  .home .setup-card {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: var(--space-8) var(--space-4) var(--space-4);
+  }
+}
+
+@media (max-width: 28.125rem) {
+  .shell__content {
+    padding: var(--space-5);
+  }
+
+  .home {
+    padding: var(--space-4) var(--space-3) var(--space-3);
+  }
+
+  .home .setup-card {
+    padding: var(--space-5) var(--space-3) var(--space-3);
+  }
+
+  .home h1 {
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-lg);
   }
 }
