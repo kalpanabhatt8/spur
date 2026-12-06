@@ -32,9 +32,11 @@ export function Sidebar({ collapsed, overlay, open, activeId, onToggle, onClose,
         <button
           className="sidebar__brand"
           type="button"
-          aria-label={collapsed && !overlay ? "Expand sidebar" : undefined}
-          tabIndex={collapsed && !overlay ? 0 : -1}
-          onClick={collapsed && !overlay ? onToggle : undefined}
+          aria-label="Go to dashboard"
+          onClick={() => {
+            onSelect("home");
+            if (collapsed && !overlay) onToggle();
+          }}
         >
           <Icon name="spur" size={20} />
           <span className="sidebar__name">Spur</span>
